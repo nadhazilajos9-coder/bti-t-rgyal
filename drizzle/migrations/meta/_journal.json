@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796890737697,
+      "tag": "0000_bti_targyalo_alap",
+      "breakpoints": true
+    }
+  ]
+}
