@@ -76,7 +76,7 @@ export const meQuery = queryOptions({
   },
 });
 
-export const export const roomQuery = queryOptions({
+export const roomQuery = queryOptions({
   queryKey: ["room"],
   queryFn: async () => {
     const { data, error } = await supabase
