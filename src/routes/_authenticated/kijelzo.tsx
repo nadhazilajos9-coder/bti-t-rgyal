@@ -1,7 +1,7 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-
+import { useEffect, useState } from "react";
 import { bookingsRangeQuery, displayRoomQuery } from "@/lib/data";
 import { useNow } from "@/hooks/use-now";
 import { useLiveBookings } from "@/hooks/use-live-bookings";
@@ -20,7 +20,19 @@ export const Route = createFileRoute("/_authenticated/kijelzo")({
 function DisplayPage() {
   const now = useNow();
   useLiveBookings();
+  const [clock, setClock] = useState(() => new Date());
 
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const exactTime = clock.toLocaleTimeString("hu-HU", {
+    timeZone: "Europe/Budapest",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
   const roomResult = useQuery(displayRoomQuery);
   const bookingsResult = useQuery({
     ...bookingsRangeQuery(now.today, now.today),
@@ -75,6 +87,9 @@ function DisplayPage() {
         <div className="text-right">
           <p className="text-lg text-muted-foreground">
             {formatDayLong(now.today)}
+            <p className="text-4xl font-bold font-mono tabular-nums">
+  {exactTime}
+</p>
           </p>
           <p className="text-sm text-muted-foreground">
             Automatikus frissítés: 5 másodpercenként
