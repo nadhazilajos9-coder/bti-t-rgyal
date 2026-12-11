@@ -1,10 +1,12 @@
+
 import { useQuery } from "@tanstack/react-query";
 
-import { meQuery, type Me } from "@/lib/data";
+import { meQuery } from "@/lib/data";
 
-/** The signed-in, approved person. Only for screens under the signed-in layout, which loads it first. */
-export function useMe(): Me {
-  const { data } = useQuery(meQuery);
-  if (!data) throw new Error("A bejelentkezett felhasználó adatai nem érhetők el.");
-  return data;
+/**
+ * A bejelentkezett felhasználó adatai.
+ * A betöltést és a hibát a hívó komponens kezeli.
+ */
+export function useMe() {
+  return useQuery(meQuery);
 }
