@@ -96,22 +96,18 @@ export const export const roomQuery = queryOptions({
 export function bookingsRangeQuery(from: string, to: string) {
   return queryOptions({
     queryKey: ["bookings", "range", from, to],
-    queryFn: async (): Promise<Booking[]> => {
+    queryFn: async () => {
       const { data, error } = await supabase
-        .from("bookings")
+        .from("display_bookings")
         .select("*")
-        .eq("status", "active")
-        .gte("booking_date", from)
-        .lte("booking_date", to)
         .order("booking_date")
         .order("start_time");
+
       if (error) throw error;
-      return data;
+      return (data ?? []) as Booking[];
     },
   });
-}
-
-export function myBookingsQuery(userId: string) {
+}(userId: string) {
   return queryOptions({
     queryKey: ["bookings", "mine", userId],
     queryFn: async (): Promise<Booking[]> => {
