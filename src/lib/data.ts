@@ -89,8 +89,7 @@ export const roomQuery = queryOptions({
     return data;
   },
 });
-  },
-});
+
 
 /** Active bookings between two days (inclusive): what the calendar and the door display show. */
 export function bookingsRangeQuery(from: string, to: string) {
@@ -107,8 +106,7 @@ export function bookingsRangeQuery(from: string, to: string) {
       return (data ?? []) as Booking[];
     },
   });
-}(userId: string) {
-  return queryOptions({
+  export function myBookingsQuery(userId: string) {
     queryKey: ["bookings", "mine", userId],
     queryFn: async (): Promise<Booking[]> => {
       const { data, error } = await supabase
