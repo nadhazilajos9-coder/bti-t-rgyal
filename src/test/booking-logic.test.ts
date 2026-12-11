@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   findConflict,
   isSlotBookable,
+  roomStatus,
   slotStarts,
   validateBooking,
   type RoomRules,
@@ -85,5 +86,29 @@ describe("bookable periods", () => {
     expect(validateBooking({ ...input, attendees: 9 }, { ...rules, capacity: 8 }, now)).toMatch(/férőhely/);
     expect(validateBooking({ ...input, title: "  " }, rules, now)).toMatch(/cím/);
     expect(validateBooking({ ...input, startMinutes: 14 * 60 }, rules, now)).toMatch(/befejezés/);
+  });
+});
+
+describe("door display status", () => {
+  const at = (id: string, start: number, end: number, status: Slot["status"] = "active"): Slot => ({
+    id,
+    date: "2026-12-10",
+    startMinutes: start,
+    endMinutes: end,
+    status,
+  });
+
+  it("shows the meeting running now and lists only the later ones", () => {
+    const result = roomStatus([at("late", 14 * 60, 15 * 60), at("now", 9 * 60, 10 * 60), at("done", 8 * 60, 9 * 60)], now);
+    expect(result.current?.id).toBe("now");
+    expect(result.upcoming.map((b) => b.id)).toEqual(["late"]);
+  });
+
+  it("is free when the only meeting at this time was cancelled", () => {
+    expect(roomStatus([at("x", 9 * 60, 10 * 60, "cancelled")], now).current).toBeUndefined();
+  });
+
+  it("frees the room at the minute a meeting ends", () => {
+    expect(roomStatus([at("x", 8 * 60, 9 * 60 + 10)], now).current).toBeUndefined();
   });
 });

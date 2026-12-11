@@ -102,3 +102,20 @@ export function validateBooking(
     return "Múltbeli időpontra nem lehet foglalni.";
   return null;
 }
+
+/** Whether a booking's period is already over. */
+export function hasEnded(slot: Pick<Slot, "date" | "endMinutes">, now: Now): boolean {
+  return slot.date < now.today || (slot.date === now.today && slot.endMinutes <= now.minutes);
+}
+
+/** For the door display: the meeting running right now and the ones still to come today. */
+export function roomStatus<T extends Slot>(
+  bookings: readonly T[],
+  now: Now,
+): { current: T | undefined; upcoming: T[] } {
+  const today = bookings
+    .filter((b) => b.status === "active" && b.date === now.today && b.endMinutes > now.minutes)
+    .sort((a, b) => a.startMinutes - b.startMinutes);
+  const current = today.find((b) => b.startMinutes <= now.minutes);
+  return { current, upcoming: today.filter((b) => b !== current) };
+}
