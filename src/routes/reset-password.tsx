@@ -1,98 +1,139 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
-import { BrandMark } from "@/components/app/brand";
+import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({
-    meta: [
-      { title: "Új jelszó – BTI Tárgyaló" },
-      { name: "description", content: "Új jelszó beállítása a BTI Tárgyalóhoz." },
-      { property: "og:title", content: "Új jelszó – BTI Tárgyaló" },
-      { property: "og:description", content: "Új jelszó beállítása a BTI Tárgyalóhoz." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
   component: ResetPasswordPage,
 });
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  // The link in the e-mail signs the visitor in; without that session the link is stale.
-  const [state, setState] = useState<"checking" | "ready" | "invalid">("checking");
+  const [checking, setChecking] = useState(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) setState(data.session ? "ready" : "invalid");
+
+    const recoveryHash =
+      window.location.hash.includes("type=recovery") ||
+      new URLSearchParams(window.location.search).get("type") === "recovery";
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+
+        if (event === "PASSWORD_RECOVERY" && session) {
+          setRecoveryReady(true);
+          setChecking(false);
+        }
+      });
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+
+      if (!error && data.session && recoveryHash) {
+        setRecoveryReady(true);
+      }
+
+      setChecking(false);
     });
+
     return () => {
       active = false;
+      subscription.unsubscribe();
     };
   }, []);
 
-  async function submit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) {
-      toast.error(`Nem sikerült beállítani a jelszót: ${error.message}`);
+
+    if (password.length < 8) {
+      toast.error("A jelszó legalább 8 karakter legyen.");
       return;
     }
-    toast.success("Az új jelszó beállítva.");
-    void navigate({ to: "/naptar", replace: true });
+
+    if (password !== confirmPassword) {
+      toast.error("A két jelszó nem egyezik.");
+      return;
+    }
+
+    setSaving(true);
+
+    const { error } = await supabase.auth.updateUser({ password });
+
+    setSaving(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success("A jelszavad sikeresen megváltozott.");
+
+    await navigate({ to: "/naptar", replace: true });
+  }
+
+  if (checking) {
+    return <main className="min-h-screen flex items-center justify-center">
+      <p>Visszaállító link ellenőrzése...</p>
+    </main>;
+  }
+
+  if (!recoveryReady) {
+    return <main className="min-h-screen flex items-center justify-center p-6">
+      <div className="w-full max-w-md space-y-4">
+        <h1 className="text-2xl font-bold">Jelszó-visszaállítás</h1>
+        <p>A visszaállító link lejárt vagy már felhasználtad. Kérj új linket.</p>
+        <Button onClick={() => navigate({ to: "/auth" })}>
+          Vissza a bejelentkezéshez
+        </Button>
+      </div>
+    </main>;
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm overflow-hidden rounded-lg border bg-card shadow-sm">
-        <div className="brand-edge h-2" />
-        <div className="p-6">
-          <div className="flex items-center gap-3">
-            <BrandMark />
-            <p className="font-display text-2xl font-bold leading-none">BTI Tárgyaló</p>
-          </div>
-          <h1 className="mt-6 text-xl font-semibold">Új jelszó beállítása</h1>
-          {state === "checking" ? (
-            <p className="mt-3 text-sm text-muted-foreground">Ellenőrzés…</p>
-          ) : state === "invalid" ? (
-            <div className="mt-3 grid gap-3 text-sm">
-              <p>A jelszó-visszaállító link érvénytelen vagy lejárt. Kérj újat a bejelentkezésnél.</p>
-              <Button asChild variant="outline">
-                <Link to="/auth">Vissza a bejelentkezéshez</Link>
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={(e) => void submit(e)} className="mt-4 grid gap-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="new-password">Új jelszó</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <Button type="submit" disabled={busy} className="h-10">
-                Jelszó mentése
-              </Button>
-            </form>
-          )}
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
+        <h1 className="text-2xl font-bold">Új jelszó megadása</h1>
+
+        <div className="space-y-2">
+          <Label htmlFor="password">Új jelszó</Label>
+          <Input
+            id="password"
+            type="password"
+            minLength={8}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Legalább 8 karakter"
+          />
         </div>
-      </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="confirmPassword">Új jelszó ismét</Label>
+          <Input
+            id="confirmPassword"
+            type="password"
+            minLength={8}
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Jelszó megerősítése"
+          />
+        </div>
+
+        <Button type="submit" className="w-full" disabled={saving}>
+          {saving ? "Mentés..." : "Új jelszó mentése"}
+        </Button>
+      </form>
     </main>
   );
 }
