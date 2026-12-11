@@ -92,8 +92,7 @@ export const meQuery = queryOptions({
   },
 });
 
-const roomResult = useQuery(displayRoomQuery);
-  queryKey: ["room"],
+
 export const roomQuery = queryOptions({
   queryKey: ["room"],
   queryFn: async (): Promise<Room | null> => {
