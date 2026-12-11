@@ -1,3 +1,4 @@
+
 // All reads and writes go through the signed-in browser client, so the database's row-level
 // security decides what each person may see or change; nothing here grants access by itself.
 import { queryOptions } from "@tanstack/react-query";
@@ -14,7 +15,12 @@ export type Profile = Tables["profiles"]["Row"];
 export type AccountStatus = Database["public"]["Enums"]["account_status"];
 export type BookingStatus = Database["public"]["Enums"]["booking_status"];
 
-export type Me = { userId: string; email: string; profile: Profile | null; isAdmin: boolean };
+export type Me = {
+  userId: string;
+  email: string;
+  profile: Profile | null;
+  isAdmin: boolean;
+};
 
 export function roomRules(room: Room): RoomRules {
   return {
@@ -38,20 +44,26 @@ export function toSlot(b: Booking): Slot {
   };
 }
 
-export const CONFLICT_MESSAGE = "Erre az időszakra már van foglalás. Válassz másik időpontot.";
+export const CONFLICT_MESSAGE =
+  "Erre az időszakra már van foglalás. Válassz másik időpontot.";
 const NO_PERMISSION = "Nincs jogosultságod ehhez a művelethez.";
 
 /** Turns a database or network failure into a Hungarian sentence for the user. */
 export function describeError(error: unknown): string {
   const e = (error ?? {}) as { code?: string; message?: string };
+
   if (e.code === "23P01") return CONFLICT_MESSAGE;
   if (e.code === "42501") return NO_PERMISSION;
-  // Raised by the database's own validation, already in Hungarian.
   if (e.code === "P0001" && e.message) return e.message;
-  if (e.code === "23514") return "Az egyik megadott érték nem megengedett. Ellenőrizd az adatokat.";
-  if (e.message && /fetch|network/i.test(e.message))
+  if (e.code === "23514")
+    return "Az egyik megadott érték nem megengedett. Ellenőrizd az adatokat.";
+
+  if (e.message && /fetch|network/i.test(e.message)) {
     return "Nincs kapcsolat a szerverrel. Ellenőrizd az internetet, és próbáld újra.";
+  }
+
   if (error instanceof Error && !e.code) return error.message;
+
   return "A művelet nem sikerült. Próbáld újra.";
 }
 
@@ -60,13 +72,17 @@ export const meQuery = queryOptions({
   queryFn: async (): Promise<Me | null> => {
     const { data: auth } = await supabase.auth.getUser();
     const user = auth.user;
+
     if (!user) return null;
+
     const [profile, roles] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", user.id),
     ]);
+
     if (profile.error) throw profile.error;
     if (roles.error) throw roles.error;
+
     return {
       userId: user.id,
       email: user.email ?? "",
@@ -75,6 +91,7 @@ export const meQuery = queryOptions({
     };
   },
 });
+
 export const roomQuery = queryOptions({
   queryKey: ["room"],
   queryFn: async () => {
@@ -88,7 +105,6 @@ export const roomQuery = queryOptions({
     return data;
   },
 });
-
 
 /** Active bookings between two days (inclusive): what the calendar and the door display show. */
 export function bookingsRangeQuery(from: string, to: string) {
@@ -105,7 +121,10 @@ export function bookingsRangeQuery(from: string, to: string) {
       return (data ?? []) as Booking[];
     },
   });
-  export function myBookingsQuery(userId: string) {
+}
+
+export function myBookingsQuery(userId: string) {
+  return queryOptions({
     queryKey: ["bookings", "mine", userId],
     queryFn: async (): Promise<Booking[]> => {
       const { data, error } = await supabase
@@ -115,6 +134,7 @@ export function bookingsRangeQuery(from: string, to: string) {
         .order("booking_date", { ascending: false })
         .order("start_time", { ascending: false })
         .limit(500);
+
       if (error) throw error;
       return data;
     },
@@ -130,6 +150,7 @@ export const allBookingsQuery = queryOptions({
       .order("booking_date", { ascending: false })
       .order("start_time", { ascending: false })
       .limit(1000);
+
     if (error) throw error;
     return data;
   },
@@ -138,7 +159,11 @@ export const allBookingsQuery = queryOptions({
 export const profilesQuery = queryOptions({
   queryKey: ["profiles"],
   queryFn: async (): Promise<Profile[]> => {
-    const { data, error } = await supabase.from("profiles").select("*").order("created_at");
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .order("created_at");
+
     if (error) throw error;
     return data;
   },
@@ -147,7 +172,11 @@ export const profilesQuery = queryOptions({
 export const adminIdsQuery = queryOptions({
   queryKey: ["admin-ids"],
   queryFn: async (): Promise<string[]> => {
-    const { data, error } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin");
+
     if (error) throw error;
     return data.map((r) => r.user_id);
   },
@@ -166,39 +195,69 @@ export type BookingFields = {
 // The database silently changes nothing when row-level security hides the row, so every write
 // asks for the changed row back and treats "none" as a refusal.
 function requireRow(rows: unknown[] | null): void {
-  if (!rows || rows.length === 0) throw new Error(NO_PERMISSION);
+  if (!rows || rows.length === 0) {
+    throw new Error(NO_PERMISSION);
+  }
 }
 
-
-export async function createBooking(roomId: string, userId: string, fields: BookingFields) {
+export async function createBooking(
+  roomId: string,
+  userId: string,
+  fields: BookingFields
+) {
   const { error } = await supabase
     .from("bookings")
     .insert({ ...fields, room_id: roomId, user_id: userId });
 
   if (error) throw error;
-
 }
 
 export async function updateBooking(id: string, fields: BookingFields) {
-  const { data, error } = await supabase.from("bookings").update(fields).eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("bookings")
+    .update(fields)
+    .eq("id", id)
+    .select("id");
+
   if (error) throw error;
   requireRow(data);
 }
 
-export async function setBookingStatus(id: string, status: BookingStatus) {
-  const { data, error } = await supabase.from("bookings").update({ status }).eq("id", id).select("id");
+export async function setBookingStatus(
+  id: string,
+  status: BookingStatus
+) {
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", id)
+    .select("id");
+
   if (error) throw error;
   requireRow(data);
 }
 
 export async function deleteBooking(id: string) {
-  const { data, error } = await supabase.from("bookings").delete().eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("bookings")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
   if (error) throw error;
   requireRow(data);
 }
 
-export async function setAccountStatus(id: string, status: AccountStatus) {
-  const { data, error } = await supabase.from("profiles").update({ status }).eq("id", id).select("id");
+export async function setAccountStatus(
+  id: string,
+  status: AccountStatus
+) {
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ status })
+    .eq("id", id)
+    .select("id");
+
   if (error) throw error;
   requireRow(data);
 }
@@ -218,7 +277,12 @@ export type RoomFields = Pick<
 >;
 
 export async function updateRoom(id: string, fields: RoomFields) {
-  const { data, error } = await supabase.from("rooms").update(fields).eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("rooms")
+    .update(fields)
+    .eq("id", id)
+    .select("id");
+
   if (error) throw error;
   requireRow(data);
 }
