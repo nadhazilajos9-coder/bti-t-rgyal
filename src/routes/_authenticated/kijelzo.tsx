@@ -24,7 +24,7 @@ function DisplayPage() {
   const roomResult = useQuery(displayRoomQuery);
   const bookingsResult = useQuery({
     ...bookingsRangeQuery(now.today, now.today),
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,
   });
 
   const room = roomResult.data;
