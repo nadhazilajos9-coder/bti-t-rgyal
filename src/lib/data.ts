@@ -174,13 +174,14 @@ function requireRow(rows: unknown[] | null): void {
   if (!rows || rows.length === 0) throw new Error(NO_PERMISSION);
 }
 
+
 export async function createBooking(roomId: string, userId: string, fields: BookingFields) {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("bookings")
-    .insert({ ...fields, room_id: roomId, user_id: userId })
-    .select("id");
+    .insert({ ...fields, room_id: roomId, user_id: userId });
+
   if (error) throw error;
-  requireRow(data);
+
 }
 
 export async function updateBooking(id: string, fields: BookingFields) {
