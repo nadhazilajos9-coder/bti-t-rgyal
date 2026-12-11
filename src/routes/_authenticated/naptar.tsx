@@ -13,14 +13,11 @@ import { useLiveBookings } from "@/hooks/use-live-bookings";
 import {
   bookingsRangeQuery,
   roomQuery,
-  toSlot,
 } from "@/lib/data";
 import {
   addDays,
   formatDay,
-  formatDayLong,
   formatTimeRange,
-  toMinutes,
   weekDays,
   weekdayShort,
 } from "@/lib/dates";
@@ -37,7 +34,8 @@ export const Route = createFileRoute("/_authenticated/naptar")({
 });
 
 function CalendarPage() {
-  const me = useMe();
+  const meQuery = useMe();
+  const me = meQuery.data;
   const now = useNow();
   useLiveBookings();
 
@@ -61,15 +59,24 @@ function CalendarPage() {
     setSelectedDate((current) => addDays(current, direction * 7));
   }
 
-  if (roomResult.isLoading || bookingsResult.isLoading) {
+  if (
+    meQuery.isLoading ||
+    roomResult.isLoading ||
+    bookingsResult.isLoading
+  ) {
     return <p className="py-12 text-center text-muted-foreground">Naptár betöltése…</p>;
   }
 
-  if (roomResult.isError || bookingsResult.isError) {
+  if (
+    meQuery.isError ||
+    roomResult.isError ||
+    bookingsResult.isError
+  ) {
     return (
       <div className="rounded-lg border p-6 text-center">
         <p className="font-semibold">Nem sikerült betölteni a naptárt.</p>
         <Button className="mt-4" onClick={() => {
+          void meQuery.refetch();
           void roomResult.refetch();
           void bookingsResult.refetch();
         }}>
@@ -77,6 +84,10 @@ function CalendarPage() {
         </Button>
       </div>
     );
+  }
+
+  if (!me) {
+    return <p className="py-12 text-center">Nem sikerült betölteni a felhasználói adatokat. Kérjük, jelentkezz be újra.</p>;
   }
 
   if (!room) {
@@ -197,7 +208,7 @@ function CalendarPage() {
         szabályokat és jogosultságokat továbbra is az adatbázis ellenőrzi.
       </p>
 
-      {draft && (
+      {draft && me && (
         <BookingDialog
           room={room}
           me={me}
@@ -206,7 +217,7 @@ function CalendarPage() {
         />
       )}
 
-      {selectedBooking && (
+      {selectedBooking && me && (
         <BookingDetails
           booking={selectedBooking}
           room={room}
