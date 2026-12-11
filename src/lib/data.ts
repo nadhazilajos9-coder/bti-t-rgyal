@@ -92,8 +92,24 @@ export const meQuery = queryOptions({
   },
 });
 
+const roomResult = useQuery(displayRoomQuery);
+  queryKey: ["room"],
 export const roomQuery = queryOptions({
   queryKey: ["room"],
+  queryFn: async (): Promise<Room | null> => {
+    const { data, error } = await supabase
+      .from("rooms")
+      .select("*")
+      .limit(1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data;
+  },
+});
+
+export const displayRoomQuery = queryOptions({
+  queryKey: ["display-room"],
   queryFn: async () => {
     const { data, error } = await supabase
       .from("display_room")
