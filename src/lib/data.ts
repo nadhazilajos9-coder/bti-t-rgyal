@@ -76,17 +76,19 @@ export const meQuery = queryOptions({
   },
 });
 
-export const roomQuery = queryOptions({
+export const export const roomQuery = queryOptions({
   queryKey: ["room"],
-  queryFn: async (): Promise<Room | null> => {
+  queryFn: async () => {
     const { data, error } = await supabase
-      .from("rooms")
-      .select("*")
-      .order("created_at")
+      .from("display_room")
+      .select("name")
       .limit(1)
       .maybeSingle();
+
     if (error) throw error;
     return data;
+  },
+});
   },
 });
 
