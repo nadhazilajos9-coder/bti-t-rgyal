@@ -8,9 +8,24 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
+  beforeLoad: async ({ location }) => {
+    let { data } = await supabase.auth.getUser();
+
+    if (!data.user && location.pathname === "/kijelzo") {
+      const { data: anonymous, error } = await supabase.auth.signInAnonymously();
+
+      if (error || !anonymous.user) {
+        throw redirect({ to: "/auth" });
+      }
+
+      data = { user: anonymous.user };
+    }
+
     if (!data.user) throw redirect({ to: "/auth" });
+
+    if (data.user.is_anonymous && location.pathname !== "/kijelzo") {
+      throw redirect({ to: "/kijelzo" });
+    }
   },
   component: AppLayout,
 });
