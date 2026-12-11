@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
-import { bookingsRangeQuery, roomQuery } from "@/lib/data";
+import { bookingsRangeQuery, displayRoomQuery } from "@/lib/data";
 import { useNow } from "@/hooks/use-now";
 import { useLiveBookings } from "@/hooks/use-live-bookings";
 import { formatDayLong, formatTimeRange, toMinutes } from "@/lib/dates";
@@ -21,7 +21,7 @@ function DisplayPage() {
   const now = useNow();
   useLiveBookings();
 
-  const roomResult = useQuery(roomQuery);
+  const roomResult = useQuery(displayRoomQuery);
   const bookingsResult = useQuery({
     ...bookingsRangeQuery(now.today, now.today),
     refetchInterval: 30_000,
