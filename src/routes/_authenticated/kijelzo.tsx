@@ -77,7 +77,7 @@ function DisplayPage() {
             {formatDayLong(now.today)}
           </p>
           <p className="text-sm text-muted-foreground">
-            Automatikus frissítés: 30 másodpercenként
+            Automatikus frissítés: 5 másodpercenként
           </p>
         </div>
       </header>
