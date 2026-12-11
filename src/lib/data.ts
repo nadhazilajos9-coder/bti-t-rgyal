@@ -75,7 +75,6 @@ export const meQuery = queryOptions({
     };
   },
 });
-
 export const roomQuery = queryOptions({
   queryKey: ["room"],
   queryFn: async () => {
